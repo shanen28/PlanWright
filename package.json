@@ -1,0 +1,22 @@
+{
+  "name": "planwright",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "shared",
+    "verifier",
+    "frontend"
+  ],
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "dev:frontend": "npm run dev -w frontend",
+    "dev:verifier": "npm run dev -w verifier",
+    "gen:schema": "npm run gen:schema -w shared",
+    "e2e": "npm run e2e -w frontend"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,1 @@
+-- No seed data: projects belong to signed-in users and are created from the app.

@@ -1,0 +1,56 @@
+name: CI
+on: [push, pull_request]
+
+jobs:
+  node:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --legacy-peer-deps
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build -w frontend
+
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --legacy-peer-deps # the agent tests run the real verifier sidecar
+      - uses: astral-sh/setup-uv@v3
+      - working-directory: backend
+        run: |
+          uv sync
+          uv run ruff check .
+          uv run mypy app
+          uv run pytest
+
+  schema-drift:
+    # The Pydantic models are generated from the Zod schema; fail if they are stale.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: astral-sh/setup-uv@v3
+      - run: npm ci --legacy-peer-deps
+      - run: npm run gen:schema
+      - working-directory: backend
+        run: |
+          uv sync
+          uv run datamodel-codegen --input ../shared/generated/scene.schema.json --input-file-type jsonschema --output app/models/scene.py --output-model-type pydantic_v2.BaseModel --target-python-version 3.12 --disable-timestamp
+      - run: git diff --exit-code -- shared/generated backend/app/models
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --legacy-peer-deps
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: npm run e2e
